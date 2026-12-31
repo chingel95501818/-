@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Шинэ жилийн мэндчилгээ | Хөвсгөл аймгийн прокурорын газар</title>
+  <style>
+    :root {
+      --bg-deep: #040d1a;
+      --bg-mid: #0a1f3d;
+      --bg-glow: #12315c;
+      --gold: #d4af37;
+      --gold-bright: #f7e6a3;
+      --gold-dark: #9e7b1b;
+      --text-light: #f8fafc;
+      --text-muted: #cbd5e1;
+      --card-bg: rgba(9, 25, 49, 0.88);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at 50% 15%, var(--bg-glow) 0%, var(--bg-mid) 45%, var(--bg-deep) 100%);
+      color: var(--text-light);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+      padding: 24px 16px;
+      position: relative;
+    }
+
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .snow-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -15px;
+      color: rgba(255, 255, 255, 0.72);
+      user-select: none;
+      animation: fall linear infinite;
+      text-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(108vh) rotate(360deg);
+      }
+    }
+
+    .ambient-glow {
+      position: fixed;
+      width: 560px;
+      height: 560px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(212, 175, 55, 0.14) 0%, transparent 65%);
+      pointer-events: none;
+      z-index: 0;
+      animation: pulseGlow 6s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(0.95); opacity: 0.75; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+
+    .card-frame {
+      position: relative;
+    }
+
+    .corner {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-color: var(--gold);
+      border-style: solid;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+    .corner.tl { top: 12px; left: 12px; border-width: 2px 0 0 2px; border-top-left-radius: 6px; }
+    .corner.tr { top: 12px; right: 12px; border-width: 2px 2px 0 0; border-top-right-radius: 6px; }
+    .corner.bl { bottom: 12px; left: 12px; border-width: 0 0 2px 2px; border-bottom-left-radius: 6px; }
+    .corner.br { bottom: 12px; right: 12px; border-width: 0 2px 2px 0; border-bottom-right-radius: 6px; }
+
+    .logo-wrap {
+      width: 124px;
+      height: 124px;
+      margin: 0 auto 22px;
+      border-radius: 50%;
+      border: 2.5px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      box-shadow:
+        0 0 0 5px rgba(212, 175, 55, 0.16),
+        0 0 32px rgba(212, 175, 55, 0.38);
+      overflow: hidden;
+      padding: 6px;
+      position: relative;
+    }
+
+    .logo-wrap.small {
+      width: 100px;
+      height: 100px;
+      margin-bottom: 16px;
+    }
+
+    .logo-wrap.clean {
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      padding: 0;
+      border-radius: 0;
+    }
+
+    .logo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .logo-monogram {
+      display: none;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      font-size: 24px;
+      color: var(--bg-deep);
+    }
+
+    .intro-screen {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      background: var(--card-bg);
+      border: 1.5px solid rgba(212, 175, 55, 0.55);
+      border-radius: 24px;
+      padding: 50px 36px 46px;
+      max-width: 540px;
+      width: 100%;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(12px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .intro-screen.hidden {
+      opacity: 0;
+      transform: scale(0.92);
+      pointer-events: none;
+      position: absolute;
+    }
+
+    .intro-title {
+      font-size: 13px;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .intro-heading {
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 16px;
+      line-height: 1.3;
+      background: linear-gradient(135deg, #fff6d1 0%, #d4af37 55%, #fff6d1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .intro-recipient {
+      font-size: 14.5px;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+      color: #e2e8f0;
+      margin-bottom: 30px;
+      line-height: 1.6;
+      padding: 0 8px;
+    }
+
+    .mini-divider {
+      width: 64px;
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin: 0 auto 18px;
+    }
+
+    .open-btn {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #c99a2e, #f7e6a3, #c99a2e);
+      background-size: 200% auto;
+      color: #081326;
+      border: none;
+      padding: 15px 40px;
+      font-size: 15.5px;
+      font-weight: 800;
+      border-radius: 50px;
+      cursor: pointer;
+      letter-spacing: 0.6px;
+      box-shadow: 0 10px 30px rgba(212, 175, 55, 0.4);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, background-position 0.4s ease;
+    }
+
+    .open-btn:hover {
+      transform: translateY(-2px);
+      background-position: right center;
+      box-shadow: 0 14px 36px rgba(212, 175, 55, 0.58);
+    }
+
+    .greeting-card {
+      position: relative;
+      z-index: 2;
+      max-width: 720px;
+      width: 100%;
+      background: var(--card-bg);
+      border: 1.5px solid rgba(212, 175, 55, 0.68);
+      border-radius: 26px;
+      padding: 48px 46px 42px;
+      text-align: center;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(14px);
+      opacity: 0;
+      transform: translateY(32px) scale(0.95);
+      pointer-events: none;
+      transition: opacity 0.85s ease, transform 0.85s ease;
+    }
+
+    .greeting-card.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    /* Дууны хяналтын самбар */
+    .audio-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(7, 19, 38, 0.72);
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      border-radius: 999px;
+      padding: 7px 14px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      color: var(--gold-bright);
+    }
+
+    .audio-toggle {
+      background: linear-gradient(135deg, #c99a2e, #f7e6a3);
+      color: #081326;
+      border: none;
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .audio-toggle:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .volume-slider {
+      width: 84px;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    .audio-status {
+      color: #94a3b8;
+      font-size: 12px;
+    }
+
+    .year-badge {
+      display: inline-block;
+      font-size: 54px;
+      font-weight: 900;
+      letter-spacing: 6px;
+      background: linear-gradient(135deg, #fff5c8 0%, #d4af37 48%, #f7e6a3 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 14px rgba(212, 175, 55, 0.35));
+      margin: 2px 0 8px;
+      line-height: 1.05;
+    }
+
+    .year-sub {
+      font-size: 12px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      opacity: 0.9;
+      margin-bottom: 16px;
+    }
+
+    .divider {
+      width: 110px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin: 0 auto 24px;
+      position: relative;
+    }
+
+    .divider::after {
+      content: "✦";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #0b1c37;
+      color: var(--gold-bright);
+      padding: 0 8px;
+      font-size: 12px;
+    }
+
+    .salutation {
+      font-size: 19.5px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      margin-bottom: 22px;
+      line-height: 1.5;
+    }
+
+    .message-body {
+      font-size: 15.8px;
+      line-height: 1.9;
+      color: #e2e8f0;
+      text-align: justify;
+      text-justify: inter-word;
+      margin-bottom: 26px;
+    }
+
+    .message-body p {
+      margin-bottom: 15px;
+    }
+
+    .wishes-box {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.12), rgba(212, 175, 55, 0.04));
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin-bottom: 28px;
+      font-size: 15.8px;
+      line-height: 1.85;
+      color: #f8fafc;
+    }
+
+    .wishes-highlight {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--gold-bright);
+      letter-spacing: 0.4px;
+    }
+
+    .signature-block {
+      border-top: 1px solid rgba(212, 175, 55, 0.3);
+      padding-top: 22px;
+      margin-top: 6px;
+    }
+
+    .sig-org {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--gold-bright);
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .sig-date {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 20px;
+    }
+
+    .celebrate-btn {
+      background: transparent;
+      color: var(--gold-bright);
+      border: 1px solid rgba(212, 175, 55, 0.65);
+      padding: 9px 22px;
+      border-radius: 50px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .celebrate-btn:hover {
+      background: rgba(212, 175, 55, 0.16);
+      border-color: var(--gold-bright);
+      transform: translateY(-1px);
+    }
+
+    @media (max-width: 560px) {
+      .intro-screen {
+        padding: 40px 22px 36px;
+      }
+      .greeting-card {
+        padding: 36px 22px 30px;
+      }
+      .year-badge {
+        font-size: 42px;
+        letter-spacing: 4px;
+      }
+      .salutation {
+        font-size: 17px;
+      }
+      .message-body {
+        font-size: 14.5px;
+        text-align: left;
+      }
+      .wishes-box {
+        font-size: 14.5px;
+        padding: 16px 16px;
+      }
+      .audio-bar {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="ambient-glow"></div>
+  <div class="snow-container" id="snowContainer"></div>
+  <canvas id="fxCanvas"></canvas>
+
+  <!-- Арын хөгжмийн элемент -->
+  <audio id="bgMusic" loop preload="metadata"></audio>
+
+  <!-- 1-р дэлгэц: Нээхээс өмнө -->
+  <div class="intro-screen card-frame" id="introScreen">
+    <span class="corner tl"></span>
+    <span class="corner tr"></span>
+    <span class="corner bl"></span>
+    <span class="corner br"></span>
+
+    <div class="logo-wrap" id="introLogoWrap">
+      <img class="site-logo" alt="Монгол Улсын Прокурорын лого" />
+      <span class="logo-monogram">ХПГ</span>
+    </div>
+    <div class="intro-title" id="introOrg"></div>
+    <h1 class="intro-heading" id="introHeading"></h1>
+    <div class="mini-divider"></div>
+    <div class="intro-recipient" id="introRecipient"></div>
+    <button class="open-btn" id="openBtn"></button>
+  </div>
+
+  <!-- 2-р дэлгэц: Нээсний дараах мэндчилгээ -->
+  <div class="greeting-card card-frame" id="greetingCard">
+    <span class="corner tl"></span>
+    <span class="corner tr"></span>
+    <span class="corner bl"></span>
+    <span class="corner br"></span>
+
+    <div class="logo-wrap small" id="cardLogoWrap">
+      <img class="site-logo" alt="Монгол Улсын Прокурорын лого" />
+      <span class="logo-monogram">ХПГ</span>
+    </div>
+
+    <div class="audio-bar" id="audioBar">
+      <button class="audio-toggle" id="audioToggle">▶ Дуу асаах</button>
+      <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.05" value="0.45" aria-label="Дууны түвшин" />
+      <span class="audio-status" id="audioStatus">Бэлэн</span>
+    </div>
+
+    <div class="year-badge" id="cardYear"></div>
+    <div class="year-sub" id="cardYearSub"></div>
+    <div class="divider"></div>
+
+    <div class="salutation" id="cardSalutation"></div>
+    <div class="message-body" id="cardBody"></div>
+    <div class="wishes-box" id="cardWishes"></div>
+
+    <div class="signature-block">
+      <div class="sig-org" id="cardSignature"></div>
+      <div class="sig-date" id="cardDate"></div>
+      <button class="celebrate-btn" id="celebrateBtn">Баярын салют дахин асаах ✦</button>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       ЭНЭ ХЭСГЭЭС ТАНАЙ ЛОГО, ДУУ БОЛОН МЭНДЧИЛГЭЭНИЙ МЭДЭЭЛЛИЙГ ТОХИРУУЛНА
+       ===================================================================== */
+    const CONFIG = {
+      logoUrl: "логогогог.jpg",
+      logoFrameStyle: "circle", // "circle" эсвэл "clean"
+      fallbackMonogram: "ХПГ",
+
+      // Арын хөгжим (ижил хавтсанд music.mp3 эсвэл шууд MP3/WAV холбоос)
+      audioUrl: "music.mp3",
+      audioVolume: 0.45, // 0.0 - 1.0
+      autoPlayOnOpen: true,
+
+      pageTitle: "Шинэ жилийн мэндчилгээ | Хөвсгөл аймгийн прокурорын газар",
+      introOrg: "Хөвсгөл аймгийн прокурорын газар",
+      introHeading: "Шинэ жилийн баярын мэндчилгээ",
+      recipientHeader: "Улс, аймаг, нийслэл, тээвэр, дүүрэг болон сум дундын прокурорын газрын хүндэт хамт олонд",
+      buttonText: "Мэндчилгээ нээх",
+
+      year: "2027",
+      yearSub: "Шинэ оны мэнд дэвшүүлье",
+      salutation: "Улс, аймаг, нийслэл, тээвэр, дүүрэг болон сум дундын прокурорын газрын хүндэт хамт олонд",
+      paragraphs: [
+        "Улиран одож буй 2026 оныг хууль дээдлэх ёс, шударга ёсыг сахин хамгаалах ариун үүргээ нэр төртэй биелүүлж, амжилт бүтээл арвинтай үдэж буй Та бүхэндээ угтан ирж буй <strong>2027 оны Шинэ жилийн баярын халуун мэндийг</strong> дэвшүүлье.",
+        "Өнгөрсөн онд бидний хамтын ажиллагаа, харилцан туршлага солилцоо улам бүр өргөжиж, төр, олон нийтийн өмнө хүлээсэн өндөр хариуцлагатай үүргээ амжилттай хэрэгжүүлэхэд та бүхний хичээл зүтгэл, дэмжлэг үнэтэй хувь нэмэр оруулсныг талархан тэмдэглэж байна."
+      ],
+      wishesHtml: "Ирж буй шинэ ондоо эрүүл энх, аз жаргал, ажил үйлсэд тань өндөр амжилт, гэр бүлд тань хамгийн сайн сайхан бүхнийг хүсэн ерөөе!<br /><span class='wishes-highlight'>Шинэ оны мэнд хүргэе!</span>",
+      signature: "ХӨВСГӨЛ АЙМГИЙН ПРОКУРОРЫН ГАЗРЫН ХАМТ ОЛОН",
+      dateText: "Мөрөн сум • 2026 он"
+    };
+    /* ===================================================================== */
+
+    document.title = CONFIG.pageTitle;
+    document.getElementById("introOrg").textContent = CONFIG.introOrg;
+    document.getElementById("introHeading").textContent = CONFIG.introHeading;
+    document.getElementById("introRecipient").textContent = CONFIG.recipientHeader;
+    document.getElementById("openBtn").textContent = CONFIG.buttonText;
+
+    document.getElementById("cardYear").textContent = CONFIG.year;
+    document.getElementById("cardYearSub").textContent = CONFIG.yearSub;
+    document.getElementById("cardSalutation").textContent = CONFIG.salutation;
+    document.getElementById("cardBody").innerHTML = CONFIG.paragraphs.map(p => `<p>${p}</p>`).join("");
+    document.getElementById("cardWishes").innerHTML = CONFIG.wishesHtml;
+    document.getElementById("cardSignature").textContent = CONFIG.signature;
+    document.getElementById("cardDate").textContent = CONFIG.dateText;
+
+    // Лого
+    const isClean = CONFIG.logoFrameStyle === "clean";
+    document.querySelectorAll(".logo-wrap").forEach(wrap => {
+      wrap.classList.toggle("clean", isClean);
+      const monogram = wrap.querySelector(".logo-monogram");
+      if (monogram) monogram.textContent = CONFIG.fallbackMonogram;
+    });
+
+    document.querySelectorAll(".site-logo").forEach(img => {
+      img.src = CONFIG.logoUrl;
+      img.onerror = () => {
+        img.style.display = "none";
+        const fallback = img.nextElementSibling;
+        if (fallback) fallback.style.display = "block";
+      };
+    });
+
+    // Арын хөгжмийн удирдлага
+    const bgMusic = document.getElementById("bgMusic");
+    const audioToggle = document.getElementById("audioToggle");
+    const volumeSlider = document.getElementById("volumeSlider");
+    const audioStatus = document.getElementById("audioStatus");
+    let audioAvailable = Boolean(CONFIG.audioUrl);
+
+    bgMusic.volume = Math.min(Math.max(CONFIG.audioVolume, 0), 1);
+    volumeSlider.value = bgMusic.volume;
+
+    if (audioAvailable) {
+      bgMusic.src = CONFIG.audioUrl;
+      bgMusic.addEventListener("error", () => {
+        audioAvailable = false;
+        audioToggle.disabled = true;
+        audioToggle.textContent = "Дуугүй";
+        audioStatus.textContent = "music.mp3 олдсонгүй";
+      });
+    } else {
+      audioToggle.disabled = true;
+      audioToggle.textContent = "Дуугүй";
+      audioStatus.textContent = "Дуу тохируулаагүй";
+    }
+
+    function syncAudioUi() {
+      if (!audioAvailable) return;
+      if (bgMusic.paused) {
+        audioToggle.textContent = "▶ Дуу асаах";
+        audioStatus.textContent = "Зогссон";
+      } else {
+        audioToggle.textContent = "❚❚ Унтраах";
+        audioStatus.textContent = "Тоглож байна";
+      }
+    }
+
+    async function startMusic() {
+      if (!audioAvailable) return;
+      try {
+        await bgMusic.play();
+        syncAudioUi();
+      } catch (_) {
+        syncAudioUi();
+      }
+    }
+
+    audioToggle.addEventListener("click", async () => {
+      if (!audioAvailable) return;
+      if (bgMusic.paused) {
+        await startMusic();
+      } else {
+        bgMusic.pause();
+        syncAudioUi();
+      }
+    });
+
+    volumeSlider.addEventListener("input", () => {
+      bgMusic.volume = parseFloat(volumeSlider.value);
+    });
+
+    // Цас үүсгэх
+    const snowContainer = document.getElementById("snowContainer");
+    for (let i = 0; i < 42; i++) {
+      const flake = document.createElement("div");
+      flake.className = "snowflake";
+      flake.textContent = i % 3 === 0 ? "✦" : "❄";
+      flake.style.left = Math.random() * 100 + "vw";
+      flake.style.fontSize = (Math.random() * 9 + 7) + "px";
+      flake.style.opacity = Math.random() * 0.55 + 0.2;
+      flake.style.animationDuration = (Math.random() * 7 + 7) + "s";
+      flake.style.animationDelay = (Math.random() * 6) + "s";
+      snowContainer.appendChild(flake);
+    }
+
+    // Алтан салют / оч эффект
+    const canvas = document.getElementById("fxCanvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let animRunning = false;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    const colors = ["#f7e6a3", "#d4af37", "#ffffff", "#ffe08a", "#93c5fd"];
+
+    function spawnBurst(x, y, count = 48) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+        const speed = Math.random() * 4.5 + 1.5;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.2,
+          life: 1,
+          decay: Math.random() * 0.015 + 0.01,
+          size: Math.random() * 3 + 1.5,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+      if (!animRunning) {
+        animRunning = true;
+        requestAnimationFrame(updateFx);
+      }
+    }
+
+    function launchSalute() {
+      const w = canvas.width;
+      const h = canvas.height;
+      spawnBurst(w * 0.25, h * 0.32, 42);
+      setTimeout(() => spawnBurst(w * 0.75, h * 0.28, 42), 260);
+      setTimeout(() => spawnBurst(w * 0.5, h * 0.22, 56), 540);
+    }
+
+    function updateFx() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter(p => p.life > 0);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.045;
+        p.vx *= 0.99;
+        p.life -= p.decay;
+
+        ctx.globalAlpha = Math.max(p.life, 0);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (particles.length > 0) {
+        requestAnimationFrame(updateFx);
+      } else {
+        animRunning = false;
+      }
+    }
+
+    // Нээх товч
+    const openBtn = document.getElementById("openBtn");
+    const introScreen = document.getElementById("introScreen");
+    const greetingCard = document.getElementById("greetingCard");
+    const celebrateBtn = document.getElementById("celebrateBtn");
+
+    openBtn.addEventListener("click", async () => {
+      introScreen.classList.add("hidden");
+      setTimeout(() => {
+        greetingCard.classList.add("visible");
+        launchSalute();
+      }, 260);
+      if (CONFIG.autoPlayOnOpen) {
+        await startMusic();
+      }
+    });
+
+    celebrateBtn.addEventListener("click", launchSalute);
+  </script>
+
+</body>
+</html>
